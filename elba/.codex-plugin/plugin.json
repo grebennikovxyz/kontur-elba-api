@@ -1,0 +1,22 @@
+{
+  "interface": {
+    "category": "Productivity",
+    "developerName": "Anton Grebennikov",
+    "displayName": "Документы для Эльбы",
+    "shortDescription": "Контрагенты, счета и PDF",
+    "longDescription": "Неофициальный локальный плагин для счетов, контрагентов и документов Контур.Эльбы.",
+    "capabilities": [],
+    "defaultPrompt": ["Настроить Эльбу", "Выставить счёт"]
+  },
+  "requires_local_executor": true,
+  "name": "elba-documents",
+  "version": "0.4.0",
+  "description": "Неофициальный локальный плагин для счетов, контрагентов и документов Контур.Эльбы.",
+  "author": {
+    "name": "Anton Grebennikov",
+    "email": "chatgpt@grebennikov.xyz"
+  },
+  "keywords": [],
+  "skills": "./skills",
+  "mcpServers": "./mcp.json"
+}

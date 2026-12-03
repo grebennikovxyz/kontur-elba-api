@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "email": "chatgpt@grebennikov.xyz",
+    "name": "Anton Grebennikov"
+  },
+  "description": "Неофициальный локальный плагин для счетов, контрагентов и документов Контур.Эльбы.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "category": "Productivity",
+        "developerName": "Anton Grebennikov",
+        "displayName": "Документы для Эльбы",
+        "shortDescription": "Контрагенты, счета и PDF",
+        "defaultPrompt": ["Настроить Эльбу", "Выставить счёт"]
+      },
+      "requires_local_executor": true
+    }
+  },
+  "name": "elba-documents",
+  "version": "0.4.0"
+}

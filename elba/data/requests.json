@@ -1,0 +1,1816 @@
+{
+  "paths": {
+    "/v{version}/organizations": {
+      "get": {
+        "summary": "Получение списка доступных организаций",
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/bank-accounts": {
+      "post": {
+        "summary": "Создание банковского счёта",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBankAccountRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Получение списка банковских счетов",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/contractors": {
+      "post": {
+        "summary": "Создание контрагента",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateContractorRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/contractors/{contractorId}": {
+      "get": {
+        "summary": "Получение контрагента",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "contractorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/contractors/search": {
+      "post": {
+        "summary": "Поиск контрагентов",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SearchContractorsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/products": {
+      "post": {
+        "summary": "Создание товара",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateProductRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/products/{productId}/update": {
+      "post": {
+        "summary": "Обновление товара",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateProductRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/products/{productId}": {
+      "get": {
+        "summary": "Получение товара",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "productId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/products/search": {
+      "post": {
+        "summary": "Поиск товаров",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/SearchProductsRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-news": {
+      "get": {
+        "summary": "Получение списка новостей по документам",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "minimum": 0,
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 1000,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-news/subscription": {
+      "post": {
+        "summary": "Подписаться на новости по документам",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/universal-transfer-documents": {
+      "post": {
+        "summary": "Создание исходящего универсального передаточного документа",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateUniversalTransferDocumentRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/delivery-notes": {
+      "post": {
+        "summary": "Создание исходящей накладной",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateDeliveryNoteRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/bills": {
+      "post": {
+        "summary": "Создание исходящего счёта",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateBillRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/bills/{billId}": {
+      "get": {
+        "summary": "Получение исходящего счёта",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "billId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/acts": {
+      "post": {
+        "summary": "Создание исходящего акта",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateActRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/long-running-tasks/{taskId}": {
+      "get": {
+        "summary": "Получить состояние операции",
+        "parameters": [
+          {
+            "name": "taskId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-links": {
+      "post": {
+        "summary": "Создаем контекст публикации документа",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/CreateDocumentLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-links/{linkId}": {
+      "put": {
+        "summary": "Изменить контекст публикации документа",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdateDocumentLinkRequest"
+                  }
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Получить ссылку на документ",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      },
+      "delete": {
+        "summary": "Удалить ссылку на документ",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "linkId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-templates": {
+      "get": {
+        "summary": "Получить список доступных шаблонов",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "maximum": 2147483647,
+              "minimum": 0,
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "maximum": 100,
+              "minimum": 1,
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ]
+      }
+    },
+    "/v{version}/organizations/{organizationId}/document-templates/{templateId}": {
+      "get": {
+        "summary": "Получить шаблон по идентификатору",
+        "parameters": [
+          {
+            "name": "organizationId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "templateId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ]
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CreateBankAccountRequest": {
+        "required": [
+          "accountNumber",
+          "bik"
+        ],
+        "type": "object",
+        "properties": {
+          "accountNumber": {
+            "maxLength": 20,
+            "minLength": 20,
+            "type": "string",
+            "description": "Номер банковского счёта"
+          },
+          "bik": {
+            "maxLength": 9,
+            "minLength": 9,
+            "type": "string",
+            "description": "БИК"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ContractorContact": {
+        "required": [
+          "emails"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Имя",
+            "nullable": true
+          },
+          "post": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Должность",
+            "nullable": true
+          },
+          "phone": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Телефон",
+            "nullable": true
+          },
+          "emails": {
+            "type": "array",
+            "items": {
+              "maxLength": 400,
+              "minLength": 1,
+              "type": "string"
+            },
+            "description": "Почта",
+            "nullable": true
+          },
+          "comment": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Комментарий",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateContractorRequest": {
+        "required": [
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Полное название контрагента"
+          },
+          "inn": {
+            "maxLength": 12,
+            "minLength": 10,
+            "type": "string",
+            "description": "ИНН",
+            "nullable": true
+          },
+          "kpp": {
+            "maxLength": 9,
+            "minLength": 9,
+            "type": "string",
+            "description": "КПП",
+            "nullable": true
+          },
+          "shortName": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Краткое название контрагента",
+            "nullable": true
+          },
+          "address": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Юридический адрес",
+            "nullable": true
+          },
+          "postAddress": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Фактический адрес",
+            "nullable": true
+          },
+          "okpo": {
+            "maxLength": 10,
+            "minLength": 8,
+            "type": "string",
+            "description": "ОКПО",
+            "nullable": true
+          },
+          "ogrn": {
+            "maxLength": 15,
+            "minLength": 13,
+            "type": "string",
+            "description": "ОГРН",
+            "nullable": true
+          },
+          "contacts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ContractorContact"
+            },
+            "description": "Контакты",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchContractorsFilter": {
+        "type": "object",
+        "properties": {
+          "inn": {
+            "maxLength": 12,
+            "minLength": 10,
+            "type": "string",
+            "description": "ИНН",
+            "nullable": true
+          },
+          "kpp": {
+            "maxLength": 9,
+            "minLength": 9,
+            "type": "string",
+            "description": "КПП",
+            "nullable": true
+          },
+          "name": {
+            "maxLength": 400,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название контрагента",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchContractorsRequest": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "Позиция, начиная с которой будут вычитываться результаты поиска контрагентов. По-умолчанию - 0",
+            "format": "int32",
+            "nullable": true
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Количество контрагентов, которое необходимо получить при поиске. По-умолчанию - 100",
+            "format": "int32",
+            "nullable": true
+          },
+          "filter": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchContractorsFilter"
+              }
+            ],
+            "description": "Фильтр поиска. Хотябы один из параметров фильтра должен быть заполнен",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductNameToCreate": {
+        "required": [
+          "isMain",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название товара"
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "Название товара является основным"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductUnitToCreate": {
+        "required": [
+          "isMain",
+          "name",
+          "ratio"
+        ],
+        "type": "object",
+        "properties": {
+          "isMain": {
+            "type": "boolean",
+            "description": "Единица измерения является основной"
+          },
+          "name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название единицы измерения"
+          },
+          "ratio": {
+            "maximum": 999999999999999,
+            "minimum": 1,
+            "type": "number",
+            "description": "Соотношение единицы измерения с основной",
+            "format": "double"
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateProductRequest": {
+        "required": [
+          "names",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "names": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductNameToCreate"
+            },
+            "description": "Список названий товара"
+          },
+          "units": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductUnitToCreate"
+            },
+            "description": "Список единиц измерений товара"
+          },
+          "article": {
+            "maxLength": 900,
+            "minLength": 1,
+            "type": "string",
+            "description": "Артикул",
+            "nullable": true
+          },
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Комментарий",
+            "nullable": true
+          },
+          "amount": {
+            "maximum": 99999999999.9999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Количество на складе",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductNameToUpdate": {
+        "required": [
+          "isMain",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Идентификатор названия товара",
+            "format": "uuid",
+            "nullable": true
+          },
+          "name": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название товара"
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "Название товара является основным"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ProductUnitToUpdate": {
+        "required": [
+          "isMain",
+          "name",
+          "ratio"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Идентификатор единицы измерения",
+            "format": "uuid",
+            "nullable": true
+          },
+          "isMain": {
+            "type": "boolean",
+            "description": "Единица измерения является основной"
+          },
+          "name": {
+            "maxLength": 50,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название единицы измерения"
+          },
+          "ratio": {
+            "type": "integer",
+            "description": "Соотношение единицы измерения с основной",
+            "format": "int32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateProductRequest": {
+        "required": [
+          "names",
+          "units"
+        ],
+        "type": "object",
+        "properties": {
+          "names": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductNameToUpdate"
+            },
+            "description": "Список названий"
+          },
+          "units": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductUnitToUpdate"
+            },
+            "description": "Список единиц измерений"
+          },
+          "article": {
+            "maxLength": 900,
+            "minLength": 1,
+            "type": "string",
+            "description": "Артикул",
+            "nullable": true
+          },
+          "comment": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Комментарий",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchProductsFilter": {
+        "type": "object",
+        "properties": {
+          "productName": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Название товара",
+            "nullable": true
+          },
+          "article": {
+            "maxLength": 900,
+            "minLength": 1,
+            "type": "string",
+            "description": "Артикул",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "SearchProductsRequest": {
+        "type": "object",
+        "properties": {
+          "offset": {
+            "minimum": 0,
+            "type": "integer",
+            "description": "Позиция, начиная с которой будут вычитываться результаты поиска товаров. По-умолчанию - 0",
+            "format": "int32",
+            "nullable": true
+          },
+          "limit": {
+            "maximum": 100,
+            "minimum": 1,
+            "type": "integer",
+            "description": "Количество товаров, которое необходимо получить при поиске. По-умолчанию - 100",
+            "format": "int32",
+            "nullable": true
+          },
+          "filter": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchProductsFilter"
+              }
+            ],
+            "description": "Фильтр поиска. Хотябы один из параметров фильтра должен быть заполнен",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "UniversalTransferDocumentStatus": {
+        "enum": [
+          "status1",
+          "status2"
+        ],
+        "type": "string",
+        "description": "\n\nstatus1 (Со счётом-фактурой, то есть с НДС)\n\nstatus2 (Без счёта-фактуры)"
+      },
+      "ProductType": {
+        "enum": [
+          "product",
+          "service"
+        ],
+        "type": "string",
+        "description": "\n\nproduct (Товар)\n\nservice (Услуга)"
+      },
+      "NDSRateToSave": {
+        "enum": [
+          "withoutNds",
+          "nds0",
+          "nds5",
+          "nds10",
+          "nds20",
+          "nds22"
+        ],
+        "type": "string",
+        "description": "\n\nwithoutNds (Без НДС)\n\nnds0 (0%)\n\nnds5 (5%)\n\nnds10 (10%)\n\nnds20 (20%)\n\nnds22 (22%)"
+      },
+      "UniversalTransferDocumentItemToCreate": {
+        "required": [
+          "productName",
+          "productType",
+          "quantity",
+          "unitName"
+        ],
+        "type": "object",
+        "properties": {
+          "productName": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Наименование товара или услуги"
+          },
+          "productType": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProductType"
+              }
+            ],
+            "description": "Тип товара\n\nproduct (Товар)\n\nservice (Услуга)"
+          },
+          "unitName": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Единица измерения"
+          },
+          "quantity": {
+            "maximum": 99999999999.9999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Количество",
+            "format": "double"
+          },
+          "price": {
+            "maximum": 99999999.99999999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Цена за единицу товара",
+            "format": "double",
+            "nullable": true
+          },
+          "ndsRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NDSRateToSave"
+              }
+            ],
+            "description": "НДС\n\nwithoutNds (Без НДС)\n\nnds0 (0%)\n\nnds5 (5%)\n\nnds10 (10%)\n\nnds20 (20%)\n\nnds22 (22%)",
+            "nullable": true
+          },
+          "rnpt": {
+            "maxLength": 29,
+            "minLength": 25,
+            "type": "string",
+            "description": "РНПТ",
+            "nullable": true
+          },
+          "originOfProductCountry": {
+            "maxLength": 200,
+            "minLength": 1,
+            "type": "string",
+            "description": "Страна происхождения товара",
+            "nullable": true
+          },
+          "discount": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "Скидка",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateUniversalTransferDocumentRequest": {
+        "required": [
+          "date",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string",
+            "description": "Номер УПД. Если номер не указан, то номер будет сгенерирован Эльбой",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Дата УПД",
+            "format": "date"
+          },
+          "bankAccountId": {
+            "type": "string",
+            "description": "Идентификатор банковского счёта",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contractorId": {
+            "type": "string",
+            "description": "Идентификатор контрагента",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sumsWithNDS": {
+            "type": "boolean",
+            "description": "Цена за единицу товара включает в себя НДС",
+            "nullable": true
+          },
+          "consigneeId": {
+            "type": "string",
+            "description": "Идентификатор грузополучателя",
+            "format": "uuid",
+            "nullable": true
+          },
+          "withProductTracing": {
+            "type": "boolean",
+            "description": "Продаю прослеживаемый товар",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UniversalTransferDocumentStatus"
+              }
+            ],
+            "description": "Статус\n\nstatus1 (Со счётом-фактурой, то есть с НДС)\n\nstatus2 (Без счёта-фактуры)"
+          },
+          "stateContractIdentifier": {
+            "maxLength": 300,
+            "minLength": 1,
+            "type": "string",
+            "description": "Идентификатор госконтракта",
+            "nullable": true
+          },
+          "reasonName": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Основание",
+            "nullable": true
+          },
+          "reasonNumber": {
+            "type": "string",
+            "description": "Номер основания",
+            "nullable": true
+          },
+          "reasonDate": {
+            "type": "string",
+            "description": "Дата основания",
+            "format": "date",
+            "nullable": true
+          },
+          "withDiscount": {
+            "type": "boolean",
+            "description": "Выставить УПД со скидкой",
+            "nullable": true
+          },
+          "warehouseItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UniversalTransferDocumentItemToCreate"
+            },
+            "description": "Фактурная часть",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "DeliveryNoteItemToCreate": {
+        "required": [
+          "productName",
+          "quantity",
+          "unitName"
+        ],
+        "type": "object",
+        "properties": {
+          "productName": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Наименование товара или услуги"
+          },
+          "unitName": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Единица измерения"
+          },
+          "quantity": {
+            "maximum": 99999999999.9999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Количество",
+            "format": "double"
+          },
+          "price": {
+            "maximum": 99999999.99999999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Цена за единицу товара",
+            "format": "double",
+            "nullable": true
+          },
+          "ndsRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NDSRateToSave"
+              }
+            ],
+            "description": "НДС\n\nwithoutNds (Без НДС)\n\nnds0 (0%)\n\nnds5 (5%)\n\nnds10 (10%)\n\nnds20 (20%)\n\nnds22 (22%)",
+            "nullable": true
+          },
+          "discount": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "Скидка",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateDeliveryNoteRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string",
+            "description": "Номер накладной. Если номер не указан, то номер будет сгенерирован Эльбой",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Дата накладной",
+            "format": "date"
+          },
+          "withNDS": {
+            "type": "boolean",
+            "description": "Ндс",
+            "nullable": true
+          },
+          "bankAccountId": {
+            "type": "string",
+            "description": "Идентификатор банковского счёта",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contractorId": {
+            "type": "string",
+            "description": "Идентификатор контрагента",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sumsWithNDS": {
+            "type": "boolean",
+            "description": "Цена за единицу товара включает в себя НДС",
+            "nullable": true
+          },
+          "consigneeId": {
+            "type": "string",
+            "description": "Идентификатор грузополучателя",
+            "format": "uuid",
+            "nullable": true
+          },
+          "reasonName": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Основание",
+            "nullable": true
+          },
+          "reasonNumber": {
+            "type": "string",
+            "description": "Номер основания",
+            "nullable": true
+          },
+          "reasonDate": {
+            "type": "string",
+            "description": "Дата основания",
+            "format": "date",
+            "nullable": true
+          },
+          "withDiscount": {
+            "type": "boolean",
+            "description": "Выставить накладную со скидкой",
+            "nullable": true
+          },
+          "warehouseItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeliveryNoteItemToCreate"
+            },
+            "description": "Фактурная часть",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "PlaceholderItemToCreate": {
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Наименование тега"
+          },
+          "value": {
+            "type": "string",
+            "description": "Значение тега"
+          }
+        },
+        "additionalProperties": false
+      },
+      "BillItemToCreate": {
+        "required": [
+          "productName",
+          "quantity",
+          "unitName"
+        ],
+        "type": "object",
+        "properties": {
+          "productName": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Наименование товара или услуги"
+          },
+          "unitName": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Единицы измерения"
+          },
+          "quantity": {
+            "maximum": 99999999999.9999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Количество",
+            "format": "double"
+          },
+          "price": {
+            "maximum": 99999999.99999999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Цена за единицу товара",
+            "format": "double",
+            "nullable": true
+          },
+          "ndsRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NDSRateToSave"
+              }
+            ],
+            "description": "НДС\n\nwithoutNds (Без НДС)\n\nnds0 (0%)\n\nnds5 (5%)\n\nnds10 (10%)\n\nnds20 (20%)\n\nnds22 (22%)",
+            "nullable": true
+          },
+          "discount": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "Скидка",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateBillRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string",
+            "description": "Номер счёта. Если номер не указан, то номер будет сгенерирован Эльбой",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Дата счёта",
+            "format": "date"
+          },
+          "withNDS": {
+            "type": "boolean",
+            "description": "Ндс",
+            "nullable": true
+          },
+          "comment": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Комментарий",
+            "nullable": true
+          },
+          "bankAccountId": {
+            "type": "string",
+            "description": "Идентификатор банковского счёта",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contractorId": {
+            "type": "string",
+            "description": "Идентификатор контрагента",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sumsWithNDS": {
+            "type": "boolean",
+            "description": "Цена за единицу товара включает в себя НДС",
+            "nullable": true
+          },
+          "withDiscount": {
+            "type": "boolean",
+            "description": "Выставить счёт со скидкой",
+            "nullable": true
+          },
+          "templateId": {
+            "type": "string",
+            "description": "Идентификатор шаблона",
+            "format": "uuid",
+            "nullable": true
+          },
+          "placeholderItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceholderItemToCreate"
+            },
+            "description": "Данные для заполнения тегов шаблона",
+            "nullable": true
+          },
+          "warehouseItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BillItemToCreate"
+            },
+            "description": "Фактурная часть",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "ActItemToCreate": {
+        "required": [
+          "productName",
+          "quantity",
+          "unitName"
+        ],
+        "type": "object",
+        "properties": {
+          "productName": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Наименование товара или услуги"
+          },
+          "unitName": {
+            "maxLength": 1000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Единицы измерения"
+          },
+          "quantity": {
+            "maximum": 99999999999.9999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Количество",
+            "format": "double"
+          },
+          "price": {
+            "maximum": 99999999.99999999,
+            "minimum": 0,
+            "type": "number",
+            "description": "Цена за единицу товара",
+            "format": "double",
+            "nullable": true
+          },
+          "ndsRate": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NDSRateToSave"
+              }
+            ],
+            "description": "НДС\n\nwithoutNds (Без НДС)\n\nnds0 (0%)\n\nnds5 (5%)\n\nnds10 (10%)\n\nnds20 (20%)\n\nnds22 (22%)",
+            "nullable": true
+          },
+          "discount": {
+            "maximum": 100,
+            "minimum": 0,
+            "type": "number",
+            "description": "Скидка",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateActRequest": {
+        "required": [
+          "date"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "maxLength": 30,
+            "minLength": 1,
+            "type": "string",
+            "description": "Номер акта. Если номер не указан, то номер будет сгенерирован Эльбой",
+            "nullable": true
+          },
+          "date": {
+            "type": "string",
+            "description": "Дата акта",
+            "format": "date"
+          },
+          "withNDS": {
+            "type": "boolean",
+            "description": "Ндс",
+            "nullable": true
+          },
+          "reasonName": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Основание",
+            "nullable": true
+          },
+          "reasonNumber": {
+            "type": "string",
+            "description": "Номер основания",
+            "nullable": true
+          },
+          "comment": {
+            "maxLength": 10000,
+            "minLength": 1,
+            "type": "string",
+            "description": "Комментарий",
+            "nullable": true
+          },
+          "reasonDate": {
+            "type": "string",
+            "description": "Дата основания",
+            "format": "date",
+            "nullable": true
+          },
+          "bankAccountId": {
+            "type": "string",
+            "description": "Идентификатор банковского счёта",
+            "format": "uuid",
+            "nullable": true
+          },
+          "contractorId": {
+            "type": "string",
+            "description": "Идентификатор контрагента",
+            "format": "uuid",
+            "nullable": true
+          },
+          "sumsWithNDS": {
+            "type": "boolean",
+            "description": "Цена за единицу товара включает в себя НДС",
+            "nullable": true
+          },
+          "withDiscount": {
+            "type": "boolean",
+            "description": "Выставить акт со скидкой",
+            "nullable": true
+          },
+          "templateId": {
+            "type": "string",
+            "description": "Идентификатор шаблона",
+            "format": "uuid",
+            "nullable": true
+          },
+          "placeholderItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlaceholderItemToCreate"
+            },
+            "description": "Данные для заполнения тегов шаблона",
+            "nullable": true
+          },
+          "warehouseItems": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActItemToCreate"
+            },
+            "description": "Фактурная часть",
+            "nullable": true
+          }
+        },
+        "additionalProperties": false
+      },
+      "CreateDocumentLinkRequest": {
+        "required": [
+          "documentId",
+          "isQrCodeEnabled",
+          "published",
+          "withSignatures"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "description": "Идентификатор документа",
+            "format": "uuid"
+          },
+          "published": {
+            "type": "boolean",
+            "description": "Доступен ли документ по ссылке"
+          },
+          "withSignatures": {
+            "type": "boolean",
+            "description": "Отобразить в документе печати и подписи"
+          },
+          "isQrCodeEnabled": {
+            "type": "boolean",
+            "description": "Включить/выключить оплату по qr (Только для счетов!)"
+          }
+        },
+        "additionalProperties": false
+      },
+      "UpdateDocumentLinkRequest": {
+        "required": [
+          "isPublished",
+          "isQrCodeEnabled",
+          "withSignatures"
+        ],
+        "type": "object",
+        "properties": {
+          "isPublished": {
+            "type": "boolean",
+            "description": "Достпность документа по ссылке"
+          },
+          "withSignatures": {
+            "type": "boolean",
+            "description": "Отобразить в документе печати и подписи"
+          },
+          "isQrCodeEnabled": {
+            "type": "boolean",
+            "description": "Включить/выключить оплату по qr (Только для счетов!)"
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

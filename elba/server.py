@@ -1,0 +1,250 @@
+"""Local stdio entrypoint. Tool arguments are checked before dispatch."""
+import asyncio
+import json
+
+from mcp import types
+from mcp_types.version import MODERN_PROTOCOL_VERSIONS
+from mcp.server.lowlevel import Server
+from mcp.server.stdio import stdio_server
+from mcp.types import (BlobResourceContents, CallToolResult, EmbeddedResource, ListToolsResult,
+                       TextContent, Tool, ToolAnnotations)
+
+from api import Client, ElbaError, ID, MODELS, OPS, STRING, expand, obj, validate
+from ledger import digest, find_invoices, local_owner, once, request_seller, save_policy, track
+import card_file
+import mcp_tasks
+import mcp_skills
+from onboarding import seller_menu, setup
+from registry import lookup
+from workflow import (ChooseContractor, ChooseSeller, KINDS, bank_info, bill_pdf, contractor, from_bill, issue, org_info, portfolio,
+                      profile, sellers)
+
+CARD = expand(MODELS["CreateContractorRequest"])
+KIND = {"type": "string", "enum": list(KINDS)}
+ORG = {"organizationId": ID}
+TAG = {"type": "string", "minLength": 1, "maxLength": 120}
+CONTEXT = {"type":"string", "minLength":1, "maxLength":2000,
+           "description":"Краткая рабочая заметка для локального реестра, например заказ и согласованный этап."}
+SELLER = {"type": "string", "minLength": 1, "maxLength": 400}
+CUSTOM = {
+    "set_seller_policy": ("Назначить организацию по умолчанию или спрашивать поставщика при каждом новом документе. "
+                          "Настройка сохраняется локально для этого подключения.",
+                          obj({**ORG, "mode":{"enum":["default","ask_each"]}}, ["mode"]), True),
+    "find_invoice_context": ("Найти по точному номеру локальные записи всех поставщиков этого подключения. "
+                             "Возвращает каждое совпадение с поставщиком, проектом, заметкой и датой проверки.",
+                             obj({**ORG,"number":STRING,"limit":{"type":"integer","minimum":1,"maximum":100},
+                                  "offset":{"type":"integer","minimum":0}}, ["number"]), False),
+    "setup_elba": ("Мастер подключения Эльбы: ссылка на кабинет, путь к ключу, проверка доступа, выбор "
+                   "организации и банка, готовность к печати. Принимает только идентификаторы. Если вернулись "
+                   "pages, в Telegram вызовите ask_user (OpenClaw) или clarify (Hermes) с параметрами страницы.",
+                   obj({**ORG, "bankAccountId": ID}), False),
+    "read_requisites_file": ("Прочитать текст карточки контрагента из выбранного PDF или TXT до 1 МиБ.",
+                             obj({"file":card_file.FILE},["file"]),False),
+    "list_sellers": ("Организации для выбора поставщика с ИНН, КПП и сохранёнными названиями.",
+                     obj({}), False),
+    "lookup_inn_fns": ("Поиск по ИНН в публичном реестре ФНС. Передаёт только ИНН на egrul.nalog.ru.",
+                       obj({"inn": {"type": "string", "pattern": "^(?:[0-9]{10}|[0-9]{12})$"}}, ["inn"]), False),
+    "ensure_contractor": ("Найти контрагента по реквизитам. Создать при отсутствии точного совпадения.",
+                          obj({**ORG, "card": CARD, "selected_contractor_id": ID}, ["card"]), True),
+    "issue_document": ("Создать счёт с PDF, акт, накладную или УПД. Поля document соответствуют типу из document_fields. "
+                       "Передайте реквизиты в contractor_card или известный contractorId в document. "
+                       "При отсутствии organizationId применяется настроенное правило выбора поставщика.",
+                       obj({**ORG, "kind": KIND, "request_id": ID, "contractor_card": CARD,
+                            "document": {"type": "object"}, "seller_name": SELLER, "project": TAG,
+                            "selected_contractor_id": ID, "work_context":CONTEXT},
+                           ["kind", "request_id", "document"]), True),
+    "document_fields": ("Показать точные поля Эльбы для выбранного документа.",
+                        obj({"kind": KIND}, ["kind"]), False),
+    "invoice_pdf": ("Вернуть локальный PDF существующего счёта в текущий чат.",
+                    obj({**ORG, "bill_id": ID, "seller_name": SELLER}, ["organizationId", "bill_id"]), False),
+    "set_seller_profile": ("Сохранить название поставщика и необязательный расчётный счёт для следующих PDF этой организации.",
+                           obj({**ORG, "seller_name": SELLER, "bankAccountId": ID,
+                                "print_details": obj({key: {"type":"string","maxLength":400} for key in
+                                     ("address","phone","email","website","signer_role","signer_name")})}, ["organizationId", "seller_name"]), True),
+    "document_from_bill": ("Повторить счёт с PDF или создать по нему акт, накладную, УПД. Для УПД передать тип каждой позиции.",
+                           obj({**ORG, "bill_id": ID, "kind": KIND, "request_id": ID,
+                                "date": {"type": "string", "format": "date"}, "number": STRING,
+                                "seller_name": SELLER, "project": TAG, "work_context":CONTEXT,
+                                "product_types": {"type": "array", "items": {"enum": ["service", "product"]}}},
+                               ["organizationId", "bill_id", "kind", "date", "request_id"]), True),
+    "track_invoice": ("Добавить или обновить счёт в локальном реестре, назначить проект и рабочую заметку. "
+                      "Переданная заметка заменяет предыдущую.",
+                      obj({**ORG, "bill_id": ID, "project": TAG, "work_context":CONTEXT}, ["organizationId", "bill_id"]), True),
+    "invoice_report": ("Статусы и суммы отслеживаемых счетов. with_balances сверяет остатки с лентой оплат.",
+                       obj({**ORG, "project": TAG, "status": {"enum": ["notPaid", "paid", "partiallyPaid", "rejected", "overdue"]},
+                            "date_from": {"type":"string","format":"date"}, "date_to": {"type":"string","format":"date"},
+                            "number": STRING, "contractor_id": ID, "with_balances":{"type":"boolean"}}, ["organizationId"]), False),
+}
+
+
+def make_tool(name, description, schema, write):
+    destructive = name in {"delete_document_links", "update_document_links", "update_products"}
+    return Tool(name=name, description=description, input_schema=schema,
+                annotations=ToolAnnotations(read_only_hint=not write and name != "invoice_pdf",
+                                            destructive_hint=destructive, open_world_hint=name not in ("document_fields","read_requisites_file","find_invoice_context")))
+
+
+TOOLS = {n: make_tool(n, op.description, op.schema, op.write) for n, op in OPS.items()}
+TOOLS.update({n: make_tool(n, *spec) for n, spec in CUSTOM.items()})
+
+
+def run_tool(name, args, client=None):
+    if name not in TOOLS:
+        raise ElbaError("Неизвестная операция.")
+    validate(TOOLS[name].input_schema, args)
+    if name == "setup_elba":
+        return setup(client, **args)
+    if name == "document_fields":
+        return expand(MODELS[KINDS[args["kind"]][1]])
+    if name == "read_requisites_file":
+        return card_file.read_card(args["file"])
+    if name == "lookup_inn_fns":
+        return lookup(args["inn"])
+    client = client or Client()
+    org = args.get("organizationId")
+    if name == "find_invoice_context":
+        return find_invoices(client, **args)
+    if name == "set_seller_policy":
+        if (args["mode"] == "default") != bool(org):
+            raise ElbaError("Для режима default укажите организацию. Режим ask_each применяется ко всем поставщикам.")
+        if org:
+            org_info(client, org)
+        save_policy(client, org)
+        return {"saved":True, **args}
+    if name == "list_sellers":
+        result = sellers(client)
+        if result["organizations"] and (len(result["organizations"]) > 1 or result["policy"]["mode"] != "unconfigured"):
+            result["choice"] = seller_menu(result["organizations"])
+        return result
+    if name == "ensure_contractor":
+        return contractor(client, org_info(client, org)["id"], args["card"], args.get("selected_contractor_id"))
+    if name == "issue_document":
+        return issue(client, **args)
+    if name == "document_from_bill":
+        return from_bill(client, args)
+    if name == "invoice_pdf":
+        return bill_pdf(client, org_info(client, org), args["bill_id"], args.get("seller_name"))
+    if name == "set_seller_profile":
+        org_info(client, org)
+        if args.get("bankAccountId"):
+            bank_info(client, org, args["bankAccountId"])
+        if not args["seller_name"].strip():
+            raise ElbaError("Укажите название поставщика.")
+        bank = args.get("bankAccountId") or profile(org)[1]
+        profile(org, (args["seller_name"], bank), args.get("print_details"))
+        return {"saved": True}
+    if name == "track_invoice":
+        bill = client.call("get_bills", organizationId=org, billId=args["bill_id"])
+        track(org, args["bill_id"], args.get("project"), owner=local_owner(client), document=bill,
+              work_context=args.get("work_context"), seller=profile(org)[0], verified=True)
+        return {"tracked": True}
+    if name == "invoice_report":
+        org_info(client, org)
+        return portfolio(client, org, **{k: v for k, v in args.items() if k != "organizationId"})
+    op = OPS[name]
+    if not op.write:
+        return client.call(name, **args)
+    data = {k: v for k, v in args.items() if k != "request_id"}
+    if name == "create_contractors":
+        return contractor(client, org, data["body"])
+    if name in {k[0] for k in KINDS.values()}:
+        org_info(client, org)
+        request_seller(name, args["request_id"], org)
+    receipt = once(org, name, args["request_id"], data.get("body") if name in {k[0] for k in KINDS.values()} else data,
+                   lambda: client.call(name, **data))
+    if name == "create_document_links":
+        return {**receipt, **client.call("get_document_links", organizationId=org, linkId=receipt["id"])}
+    if name == "create_bills":
+        track(org, receipt["id"], owner=local_owner(client), document=data["body"], seller=profile(org)[0], initial=True)
+        try:
+            saved = client.call("get_bills", organizationId=org, billId=receipt["id"])
+        except ElbaError:
+            return {**receipt, "registry_refresh_pending":True}
+        track(org, receipt["id"], owner=local_owner(client), document=saved, verified=True)
+    return receipt
+
+
+async def list_tools(ctx, params):
+    return ListToolsResult(tools=[tool for name,tool in TOOLS.items()
+                           if name != "read_requisites_file" or mcp_tasks.negotiated(ctx, card_file.EXT)])
+
+
+def result_of(data):
+    meta = dict(data)
+    blob = meta.pop("blob", None)
+    content = [TextContent(type="text", text=json.dumps(meta, ensure_ascii=False, allow_nan=False))]
+    if blob:
+        content.append(EmbeddedResource(type="resource", resource=BlobResourceContents(
+            uri=meta["uri"], mime_type="application/pdf", blob=blob)))
+    return CallToolResult(content=content)
+
+
+async def choose_supplier(ctx, params, args, error):
+    caps = ctx.session.client_capabilities
+    listing = await asyncio.to_thread(run_tool, "list_sellers", {})
+    if not caps or caps.elicitation is None or (caps.elicitation.form is None and ctx.protocol_version != "2025-06-18"):
+        if "choice" in listing:
+            return result_of(listing["choice"])
+        raise error
+    options = listing["organizations"]
+    choices = [{"const":s["id"], "title":" · ".join(str(s[k]) for k in ("name","inn","kpp") if s.get(k)) or s["id"]}
+               for s in options]
+    schema = {"type":"object", "properties":{"organizationId":{"type":"string","oneOf":choices}}, "required":["organizationId"]}
+    question = types.ElicitRequestFormParams(message="От какой организации оформить документ?", requested_schema=schema)
+    if ctx.protocol_version in MODERN_PROTOCOL_VERSIONS:
+        state = digest([params.name,args,choices])
+        if not params.input_responses:
+            return types.InputRequiredResult(input_requests={"seller":types.ElicitRequest(params=question)}, request_state=state)
+        if state != params.request_state:
+            raise ElbaError("Поручение или список организаций изменились. Выберите поставщика повторно.")
+        response = params.input_responses.get("seller")
+    else:
+        if not ctx.session.can_send_request:
+            raise error
+        response = await ctx.session.elicit_form(question.message, schema, ctx.request_id)
+    if not isinstance(response, types.ElicitResult) or response.action != "accept":
+        raise ElbaError("Выбор поставщика отменён. Запись не выполнена.")
+    selected = (response.content or {}).get("organizationId")
+    if selected not in {choice["const"] for choice in choices}:
+        raise ElbaError("Выбранная организация недоступна.")
+    return result_of(await asyncio.to_thread(run_tool, params.name, dict(args, organizationId=selected)))
+
+
+async def call_tool(ctx, params):
+    args = params.arguments or {}
+    try:
+        if params.input_responses and params.name in ("issue_document","ensure_contractor"):
+            return await choose_supplier(ctx, params, args, ChooseSeller("Повторите выбор поставщика."))
+        try:
+            data = await asyncio.to_thread(run_tool, params.name, args)
+        except ChooseSeller as error:
+            return await choose_supplier(ctx, params, args, error)
+        if (params.name in ("search_contractors", "search_products") and data.get("status") == "inProcess"
+                and mcp_tasks.negotiated(ctx, mcp_tasks.TASKS)):
+            return await asyncio.to_thread(mcp_tasks.start, Client(), data["id"])
+        return result_of(data)
+    except ChooseContractor as error:
+        return result_of(error.choice)
+    except Exception as error:
+        msg = str(error) if isinstance(error, ElbaError) else "Не удалось обработать данные. Проверьте реквизиты и состояние операции."
+        return CallToolResult(is_error=True, content=[TextContent(type="text", text=msg)])
+
+
+async def main():
+    server = Server("elba-documents", version="0.4.0",
+                    instructions="Для подключения или проверки настройки вызовите setup_elba. "
+                    "В Telegram показывайте выбор через нативный вопрос текущего шлюза. При choice_required "
+                    "передайте ask_user или clarify первой страницы одноимённому инструменту OpenClaw или Hermes. "
+                    "Соотнесите ответ с answers текущей страницы. Отмена или тайм-аут останавливают запись. "
+                    "Для контрагента повторите исходное поручение с его организацией, карточкой и selected_contractor_id.",
+                    on_list_tools=list_tools, on_call_tool=call_tool,
+                    on_list_resources=mcp_skills.resources, on_read_resource=mcp_skills.read)
+    mcp_skills.register(server)
+    mcp_tasks.register(server)
+    server.extensions[card_file.EXT] = {"maxInlineBytes":card_file.LIMIT}
+    async with stdio_server() as (reader, writer):
+        await server.run(reader, writer, server.create_initialization_options())
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

@@ -1,0 +1,10 @@
+{
+  "name": "grebennikov-elba",
+  "interface": {"displayName": "Документы для Эльбы"},
+  "plugins": [{
+    "name": "elba-documents",
+    "source": {"source": "local", "path": "./elba"},
+    "policy": {"installation": "AVAILABLE", "authentication": "ON_INSTALL"},
+    "category": "Productivity"
+  }]
+}
