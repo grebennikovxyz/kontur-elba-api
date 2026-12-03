@@ -26,6 +26,9 @@ def connect():
         org TEXT, id TEXT, project TEXT, PRIMARY KEY(org,id))""")
     conn.execute("""CREATE TABLE IF NOT EXISTS seller_policy (
         owner TEXT PRIMARY KEY, org TEXT)""")
+    conn.execute("""CREATE TABLE IF NOT EXISTS bank_labels (
+        owner TEXT, org TEXT, bank TEXT, label TEXT NOT NULL, tags TEXT NOT NULL,
+        PRIMARY KEY(owner,org,bank))""")
     conn.execute("""CREATE TABLE IF NOT EXISTS request_sellers (
         operation TEXT, key TEXT, org TEXT NOT NULL, PRIMARY KEY(operation,key))""")
     conn.execute("""CREATE TABLE IF NOT EXISTS invoice_entries (

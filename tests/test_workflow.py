@@ -18,7 +18,10 @@ from ledger import once
 from server import TOOLS, result_of, run_tool
 from workflow import contractor
 
-ORG, BANK, BUYER, BILL = [str(uuid4()) for _ in range(4)]
+# Elba returns stable organization and account IDs across stdio process restarts.
+ORG = "00000000-0000-4000-8000-000000000010"
+BANK = "00000000-0000-4000-8000-000000000011"
+BUYER, BILL = str(uuid4()), str(uuid4())
 CARD = {"name": "ООО «Б2-принт»", "inn": "7700000000", "kpp": "770001001",
         "address": "Учебная улица, 1"}
 SELLER = "ИП Агентов Кодекс Крабович"

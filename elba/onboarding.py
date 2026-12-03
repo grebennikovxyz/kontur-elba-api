@@ -1,6 +1,7 @@
 """Read-only walkthrough. Only an explicit seller-profile tool saves preferences."""
 from api import Client, ElbaError, HttpError, MissingToken
-from choices import menu, party_options, short
+from choices import menu, party_options
+from bank_accounts import ChooseBank, active_accounts, select_account
 from invoice import font
 from payment import bank_fields
 from workflow import profile, sellers
@@ -28,7 +29,7 @@ def bank_action(instruction):
                   "«Добавить расчётный счёт». Затем повторите проверку.", BANK_HELP)
 
 
-def setup(client=None, organizationId=None, bankAccountId=None):
+def setup(client=None, organizationId=None, bankAccountId=None, bank_ref=None):
     try:
         client = client or Client()
         listing = sellers(client)
@@ -41,8 +42,7 @@ def setup(client=None, organizationId=None, bankAccountId=None):
         org = next((row for row in rows if organizationId in (None, row["id"])), None)
         if org is None:
             raise ElbaError("Организация больше недоступна. Откройте мастер заново.")
-        accounts = [b for b in client.pages("list_bank_accounts", "bankAccounts", organizationId=org["id"])
-                    if not b["closed"]]
+        accounts = active_accounts(client, org["id"])
     except (MissingToken, HttpError) as error:
         if isinstance(error, HttpError) and error.status not in (401, 403):
             raise
@@ -55,25 +55,19 @@ def setup(client=None, organizationId=None, bankAccountId=None):
     if not accounts:
         return bank_action("У выбранной организации нет действующего расчётного счёта.")
     name, saved_bank, _ = profile(org["id"])
-    active = {b["id"]: b for b in accounts}
-    if bankAccountId and bankAccountId not in active:
-        raise ElbaError("Банковский счёт недоступен. Повторите выбор для этой организации.")
-    selected = bankAccountId or (saved_bank if saved_bank in active else None)
-    if not selected and len(active) > 1:
-        options = []
-        for b in active.values():
-            title = short((b.get("bank") or {}).get("name") or "Банк", 24)
-            tail = short(b.get("accountNumber"), 20)[-4:]
-            options.append((b["id"], title + " · " + tail, title + " · " + short(b.get("accountNumber"), 20)))
-        return dict(menu("bank", "Какой расчётный счёт использовать для документов?", options),
-                    organizationId=org["id"])
-    bank = active[selected] if selected else accounts[0]
+    selected = bankAccountId
+    if selected is None and bank_ref is None and any(b["id"] == saved_bank for b in accounts):
+        selected = saved_bank
+    try:
+        bank = select_account(org["id"], accounts, selected, bank_ref)
+    except ChooseBank as choice:
+        return choice.choice
     try:
         bank_fields("Получатель", {**bank, "bank": bank.get("bank") or {}})
     except ElbaError as error:
         return bank_action(str(error))
     context = {"organizationId": org["id"], "inn": org.get("inn"), "bankAccountId": bank["id"],
-               "account_ending": bank["accountNumber"][-4:]}
+               "account_ending": bank["accountNumber"][-4:], "label":bank["label"], "tags":bank["tags"]}
     if name:
         context["seller_name"] = name
         try:
@@ -81,7 +75,7 @@ def setup(client=None, organizationId=None, bankAccountId=None):
         except ElbaError as error:
             return {**action("seller_profile", str(error) + " Укажите название получателя для профиля.", SELLER_HELP),
                     **context}
-    if not name or (bank["id"] != saved_bank and (len(active) > 1 or saved_bank)):
+    if not name or (bank["id"] != saved_bank and (len(accounts) > 1 or saved_bank)):
         return {**action("seller_profile", "Сохраните официальное название и выбранный счёт через "
                          "set_seller_profile. Название можно посмотреть в реквизитах, нажав на имя организации "
                          "или ФИО ИП справа вверху.", SELLER_HELP), **context}

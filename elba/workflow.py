@@ -8,6 +8,7 @@ from invoice import amounts, attachment, font, money, render
 from ledger import connect, digest, local_owner, once, request_seller, seller_policy, track, tracked
 from payment import bank_fields, payment_text
 from choices import menu, party_options, short
+from bank_accounts import active_accounts, select_account
 
 KINDS = {"bill": ("create_bills", "CreateBillRequest"), "act": ("create_acts", "CreateActRequest"),
          "delivery_note": ("create_delivery_notes", "CreateDeliveryNoteRequest"),
@@ -116,9 +117,11 @@ def issuing_org(client, explicit, operation, request_id):
     raise ChooseSeller("Уточните у пользователя, от какой организации оформить документ.")
 
 
-def bank_info(client, org, bank_id=None, historical=False):
+def bank_info(client, org, bank_id=None, historical=False, reference=None):
+    if not historical:
+        return select_account(org, active_accounts(client, org), bank_id, reference)
     rows = client.pages("list_bank_accounts", "bankAccounts", organizationId=org)
-    eligible = [b for b in rows if (historical or not b["closed"]) and (not bank_id or b["id"] == bank_id)]
+    eligible = [b for b in rows if b["id"] == bank_id]
     if len(eligible) != 1:
         raise ElbaError("Выберите доступный банковский счёт через list_bank_accounts.")
     return eligible[0]
@@ -145,12 +148,13 @@ def sellers(client):
                               client.pages("list_organizations", "organizations")]}
 
 
-def pdf_inputs(client, org, seller_name, bank_id, *, historical=False):
+def pdf_inputs(client, org, seller_name, bank_id, *, historical=False, reference=None):
     saved_name, saved_bank, fields = profile(org["id"])
     seller = seller_name or saved_name
     if not seller or not seller.strip():
         raise ElbaError("Для PDF укажите название поставщика или сохраните его через set_seller_profile.")
-    bank = bank_info(client, org["id"], bank_id or saved_bank, historical)
+    selected = bank_id if bank_id or reference is not None else saved_bank
+    bank = bank_info(client, org["id"], selected, historical, reference)
     if not bank.get("accountNumber") or not all(bank["bank"].get(k) for k in ("name", "bik", "corrAccount")):
         raise ElbaError("У счёта поставщика неполные банковские реквизиты.")
     bank_fields(seller, bank)
@@ -174,7 +178,7 @@ def bill_pdf(client, org, bill_id, seller_name=None):
 
 
 def issue(client, *, kind, document, request_id, organizationId=None, contractor_card=None, seller_name=None, project=None,
-          selected_contractor_id=None, work_context=None):
+          selected_contractor_id=None, work_context=None, bank_ref=None):
     op, model = KINDS[kind]
     org = issuing_org(client, organizationId, op, request_id)
     body = dict(document)
@@ -195,10 +199,12 @@ def issue(client, *, kind, document, request_id, organizationId=None, contractor
         raise ElbaError("При скидке укажите withDiscount.")
     request_seller(op, request_id, org["id"])
     if kind == "bill":
-        seller_name, bank, _ = pdf_inputs(client, org, seller_name, body.get("bankAccountId"))
+        seller_name, bank, _ = pdf_inputs(client, org, seller_name, body.get("bankAccountId"), reference=bank_ref)
         draft = {**body, "number": body.get("number") or "1", "sumsWithNds": body.get("sumsWithNDS")}
         payment_text(draft, seller_name, org, bank, sum((amounts(draft, row)[0] for row in rows), Decimal(0)))
         body["bankAccountId"] = bank["id"]
+    elif bank_ref is not None or body.get("bankAccountId"):
+        body["bankAccountId"] = bank_info(client, org["id"], body.get("bankAccountId"), reference=bank_ref)["id"]
     if contractor_card:
         body["contractorId"] = contractor(client, org["id"], contractor_card, selected_contractor_id)["id"]
     result = once(org["id"], op, request_id, body, lambda: client.call(op, organizationId=org["id"], body=body))
@@ -229,6 +235,10 @@ def from_bill(client, args):
         for row, product_type in zip(rows, types):
             row["productType"] = product_type
     body = {k: original[k] for k in ("contractorId", "withDiscount", "bankAccountId") if original.get(k) is not None}
+    if "bank_ref" in args or "bankAccountId" in args:
+        body.pop("bankAccountId", None)
+        if "bankAccountId" in args:
+            body["bankAccountId"] = args["bankAccountId"]
     if original.get("sumsWithNds") is not None:
         body["sumsWithNDS"] = original["sumsWithNds"]
     if kind == "upd":
@@ -247,7 +257,8 @@ def from_bill(client, args):
     if "number" in args:
         body["number"] = args["number"]
     return issue(client, kind=kind, document=body, request_id=args["request_id"], organizationId=org,
-                 seller_name=args.get("seller_name"), project=args.get("project"), work_context=args.get("work_context"))
+                 seller_name=args.get("seller_name"), project=args.get("project"), work_context=args.get("work_context"),
+                 bank_ref=args.get("bank_ref"))
 
 
 def portfolio(client, org, project=None, date_from=None, date_to=None, status=None,

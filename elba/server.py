@@ -14,6 +14,7 @@ from ledger import digest, find_invoices, local_owner, once, request_seller, sav
 import card_file
 import mcp_tasks
 import mcp_skills
+from bank_accounts import ChooseBank, change_labels, decorated
 from onboarding import seller_menu, setup
 from registry import lookup
 from workflow import (ChooseContractor, ChooseSeller, KINDS, bank_info, bill_pdf, contractor, from_bill, issue, org_info, portfolio,
@@ -23,10 +24,17 @@ CARD = expand(MODELS["CreateContractorRequest"])
 KIND = {"type": "string", "enum": list(KINDS)}
 ORG = {"organizationId": ID}
 TAG = {"type": "string", "minLength": 1, "maxLength": 120}
+BANK_REF = {**TAG, "description":"Название счёта, тег или последние цифры номера строкой, включая ведущие нули."}
+BANK_SELECTOR = {"bankAccountId": ID, "bank_ref": BANK_REF}
+TAGS = {"type":"array", "maxItems":32, "items":TAG}
 CONTEXT = {"type":"string", "minLength":1, "maxLength":2000,
            "description":"Краткая рабочая заметка для локального реестра, например заказ и согласованный этап."}
 SELLER = {"type": "string", "minLength": 1, "maxLength": 400}
 CUSTOM = {
+    "label_bank_account": ("Сохранить локальное название и добавить или снять теги расчётного счёта поставщика. "
+                           "Пустая строка в label снимает название.",
+                           obj({**ORG, **BANK_SELECTOR, "label":{"type":"string","maxLength":120},
+                                "add_tags":TAGS, "remove_tags":TAGS}, ["organizationId"]), True),
     "set_seller_policy": ("Назначить организацию по умолчанию или спрашивать поставщика при каждом новом документе. "
                           "Настройка сохраняется локально для этого подключения.",
                           obj({**ORG, "mode":{"enum":["default","ask_each"]}}, ["mode"]), True),
@@ -35,9 +43,9 @@ CUSTOM = {
                              obj({**ORG,"number":STRING,"limit":{"type":"integer","minimum":1,"maximum":100},
                                   "offset":{"type":"integer","minimum":0}}, ["number"]), False),
     "setup_elba": ("Мастер подключения Эльбы: ссылка на кабинет, путь к ключу, проверка доступа, выбор "
-                   "организации и банка, готовность к печати. Принимает только идентификаторы. Если вернулись "
+                   "организации и банка по названию, тегу или окончанию, готовность к печати. Если вернулись "
                    "pages, в Telegram вызовите ask_user (OpenClaw) или clarify (Hermes) с параметрами страницы.",
-                   obj({**ORG, "bankAccountId": ID}), False),
+                   obj({**ORG, **BANK_SELECTOR}), False),
     "read_requisites_file": ("Прочитать текст карточки контрагента из выбранного PDF или TXT до 1 МиБ.",
                              obj({"file":card_file.FILE},["file"]),False),
     "list_sellers": ("Организации для выбора поставщика с ИНН, КПП и сохранёнными названиями.",
@@ -51,20 +59,20 @@ CUSTOM = {
                        "При отсутствии organizationId применяется настроенное правило выбора поставщика.",
                        obj({**ORG, "kind": KIND, "request_id": ID, "contractor_card": CARD,
                             "document": {"type": "object"}, "seller_name": SELLER, "project": TAG,
-                            "selected_contractor_id": ID, "work_context":CONTEXT},
+                            "selected_contractor_id": ID, "work_context":CONTEXT, "bank_ref":BANK_REF},
                            ["kind", "request_id", "document"]), True),
     "document_fields": ("Показать точные поля Эльбы для выбранного документа.",
                         obj({"kind": KIND}, ["kind"]), False),
     "invoice_pdf": ("Вернуть локальный PDF существующего счёта в текущий чат.",
                     obj({**ORG, "bill_id": ID, "seller_name": SELLER}, ["organizationId", "bill_id"]), False),
     "set_seller_profile": ("Сохранить название поставщика и необязательный расчётный счёт для следующих PDF этой организации.",
-                           obj({**ORG, "seller_name": SELLER, "bankAccountId": ID,
+                           obj({**ORG, "seller_name": SELLER, **BANK_SELECTOR,
                                 "print_details": obj({key: {"type":"string","maxLength":400} for key in
                                      ("address","phone","email","website","signer_role","signer_name")})}, ["organizationId", "seller_name"]), True),
     "document_from_bill": ("Повторить счёт с PDF или создать по нему акт, накладную, УПД. Для УПД передать тип каждой позиции.",
                            obj({**ORG, "bill_id": ID, "kind": KIND, "request_id": ID,
                                 "date": {"type": "string", "format": "date"}, "number": STRING,
-                                "seller_name": SELLER, "project": TAG, "work_context":CONTEXT,
+                                "seller_name": SELLER, "project": TAG, "work_context":CONTEXT, **BANK_SELECTOR,
                                 "product_types": {"type": "array", "items": {"enum": ["service", "product"]}}},
                                ["organizationId", "bill_id", "kind", "date", "request_id"]), True),
     "track_invoice": ("Добавить или обновить счёт в локальном реестре, назначить проект и рабочую заметку. "
@@ -102,6 +110,12 @@ def run_tool(name, args, client=None):
         return lookup(args["inn"])
     client = client or Client()
     org = args.get("organizationId")
+    if name == "list_bank_accounts":
+        result = client.call(name, **args)
+        return {**result, "bankAccounts":decorated(client, org, result["bankAccounts"])}
+    if name == "label_bank_account":
+        bank = bank_info(client, org, args.get("bankAccountId"), reference=args.get("bank_ref"))
+        return change_labels(client, org, bank["id"], args.get("label"), args.get("add_tags", ()), args.get("remove_tags", ()))
     if name == "find_invoice_context":
         return find_invoices(client, **args)
     if name == "set_seller_policy":
@@ -126,11 +140,12 @@ def run_tool(name, args, client=None):
         return bill_pdf(client, org_info(client, org), args["bill_id"], args.get("seller_name"))
     if name == "set_seller_profile":
         org_info(client, org)
-        if args.get("bankAccountId"):
-            bank_info(client, org, args["bankAccountId"])
         if not args["seller_name"].strip():
             raise ElbaError("Укажите название поставщика.")
-        bank = args.get("bankAccountId") or profile(org)[1]
+        if "bankAccountId" in args or "bank_ref" in args:
+            bank = bank_info(client, org, args.get("bankAccountId"), reference=args.get("bank_ref"))["id"]
+        else:
+            bank = profile(org)[1]
         profile(org, (args["seller_name"], bank), args.get("print_details"))
         return {"saved": True}
     if name == "track_invoice":
@@ -223,7 +238,7 @@ async def call_tool(ctx, params):
                 and mcp_tasks.negotiated(ctx, mcp_tasks.TASKS)):
             return await asyncio.to_thread(mcp_tasks.start, Client(), data["id"])
         return result_of(data)
-    except ChooseContractor as error:
+    except (ChooseContractor, ChooseBank) as error:
         return result_of(error.choice)
     except Exception as error:
         msg = str(error) if isinstance(error, ElbaError) else "Не удалось обработать данные. Проверьте реквизиты и состояние операции."
@@ -231,7 +246,7 @@ async def call_tool(ctx, params):
 
 
 async def main():
-    server = Server("elba-documents", version="0.4.0",
+    server = Server("elba-documents", version="0.5.0",
                     instructions="Для подключения или проверки настройки вызовите setup_elba. "
                     "В Telegram показывайте выбор через нативный вопрос текущего шлюза. При choice_required "
                     "передайте ask_user или clarify первой страницы одноимённому инструменту OpenClaw или Hermes. "
