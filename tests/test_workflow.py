@@ -19,9 +19,9 @@ from server import TOOLS, result_of, run_tool
 from workflow import contractor
 
 ORG, BANK, BUYER, BILL = [str(uuid4()) for _ in range(4)]
-CARD = {"name": "ООО «Учебная типография»", "inn": "7700000000", "kpp": "770001001",
+CARD = {"name": "ООО «Б2-принт»", "inn": "7700000000", "kpp": "770001001",
         "address": "Учебная улица, 1"}
-SELLER = "ООО «Учебный поставщик»"
+SELLER = "ИП Агентов Кодекс Крабович"
 BODY = {"date": "2026-12-03", "withNDS": True, "sumsWithNDS": False, "withDiscount": True,
         "warehouseItems": [{"productName": "Печать каталога", "unitName": "шт.", "quantity": 2,
                             "price": 100, "ndsRate": "nds22", "discount": 10}]}
@@ -37,7 +37,7 @@ class ExampleElba(Client):
 
     def call(self, name, **a):
         if name == "list_organizations":
-            return {"organizations": [{"id": ORG, "inn": "7800000000", "kpp": "780001001"}]}
+            return {"organizations": [{"id": ORG, "inn": "780000000000"}]}
         if name == "list_bank_accounts":
             return {"bankAccounts": [{"id": BANK, "closed": False, "accountNumber": "0"*20,
                                      "bank": {"name": "Учебный банк", "bik": "0"*9, "corrAccount": "0"*20}}]}
@@ -119,7 +119,7 @@ class WorkflowTest(unittest.TestCase):
 
     def test_match_by_name_and_conflicting_branches(self):
         self.api.cards = [dict(CARD, id=BUYER)]
-        self.assertEqual(contractor(self.api, ORG, {"name":' ООО "Учебная типография" '})["id"], BUYER)
+        self.assertEqual(contractor(self.api, ORG, {"name":' ООО "Б2-принт" '})["id"], BUYER)
         self.api.cards.append(dict(CARD, id=str(uuid4()), kpp="770001002"))
         self.assertEqual(contractor(self.api, ORG, CARD)["id"], BUYER)
         with self.assertRaises(ElbaError):
@@ -184,7 +184,7 @@ class WorkflowTest(unittest.TestCase):
         original = self.api.call
         def multi(name, **args):
             if name == "list_organizations":
-                return {"organizations": [{"id": ORG, "inn": "7800000000"}, {"id": second, "inn": "7900000000"}]}
+                return {"organizations": [{"id": ORG, "inn": "780000000000"}, {"id": second, "inn": "7900000000"}]}
             return original(name, **args)
         with patch.object(self.api, "call", side_effect=multi):
             with self.assertRaisesRegex(ElbaError, "от какой организации"):

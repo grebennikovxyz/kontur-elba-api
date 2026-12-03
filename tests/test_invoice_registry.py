@@ -24,7 +24,8 @@ class Companies(ExampleElba):
 
     def call(self, name, **args):
         if name == "list_organizations":
-            return {"organizations":[{"id":org,"inn":str(7800000000+i)} for i,org in enumerate(self.organizations)]}
+            details = {ORG: {"inn":"780000000000"}, self.other: {"inn":CARD["inn"], "kpp":CARD["kpp"]}}
+            return {"organizations":[{"id":org, **details[org]} for org in self.organizations]}
         return super().call(name, **args)
 
 
@@ -34,7 +35,8 @@ class InvoiceRegistry(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.enterContext(patch.dict(os.environ, {"LOCALAPPDATA":tmp.name}))
         self.api = Companies()
-        self.args = {"kind":"bill","request_id":str(uuid4()),"contractor_card":CARD,"document":dict(deepcopy(BODY),number="А/007"),
+        customer = {"name":"ООО «Заказчик»","inn":"7700000001","kpp":"770001001"}
+        self.args = {"kind":"bill","request_id":str(uuid4()),"contractor_card":customer,"document":dict(deepcopy(BODY),number="А/007"),
                      "seller_name":SELLER,"project":"Переплёт","work_context":"Пробный тираж согласован"}
 
     def tool(self, name, **args):
@@ -47,9 +49,9 @@ class InvoiceRegistry(unittest.TestCase):
         self.assertEqual(self.tool("issue_document", **self.args)["organizationId"], ORG)
         with self.assertRaises(ElbaError):
             self.tool("issue_document", **dict(self.args, organizationId=self.api.other))
-        fresh = dict(self.args, request_id=str(uuid4()))
+        fresh = dict(self.args, request_id=str(uuid4()), seller_name=CARD["name"])
         self.assertEqual(self.tool("issue_document", **fresh)["organizationId"], self.api.other)
-        self.assertEqual(self.tool("issue_document", **dict(fresh, request_id=str(uuid4()),organizationId=ORG))["organizationId"], ORG)
+        self.assertEqual(self.tool("issue_document", **dict(self.args, request_id=str(uuid4()),organizationId=ORG))["organizationId"], ORG)
         self.api.organizations = [ORG]
         with self.assertRaises(ChooseSeller):
             self.tool("issue_document", **dict(fresh, request_id=str(uuid4())))
@@ -61,7 +63,7 @@ class InvoiceRegistry(unittest.TestCase):
     def test_same_number_and_offline_context_after_reopen(self):
         self.tool("issue_document", **dict(self.args,organizationId=ORG))
         second = dict(self.args, organizationId=self.api.other, request_id=str(uuid4()),project="Каталог",
-                      work_context="Второй поставщик")
+                      seller_name=CARD["name"], work_context="Второй поставщик")
         result = self.tool("issue_document", **second)
         self.tool("track_invoice", organizationId=self.api.other, bill_id=result["bill_id"], work_context="Тираж готов")
         self.tool("issue_document", **second)
@@ -69,7 +71,7 @@ class InvoiceRegistry(unittest.TestCase):
             records = self.tool("find_invoice_context", number="А/007")["bills"]
             self.assertEqual({r["organizationId"] for r in records},{ORG,self.api.other})
             found = self.tool("find_invoice_context", number="А/007", organizationId=self.api.other)["bills"][0]
-            self.assertEqual((found["project"],found["work_context"],found["buyer"]),("Каталог","Тираж готов",CARD["name"]))
+            self.assertEqual((found["project"],found["work_context"],found["buyer"]),("Каталог","Тираж готов",self.args["contractor_card"]["name"]))
             page = self.tool("find_invoice_context", number="А/007", limit=1)
             self.assertEqual(page["next_offset"],1)
             self.assertFalse(self.tool("find_invoice_context", number="7")["bills"])

@@ -25,13 +25,16 @@ class InvoiceLayout(unittest.TestCase):
     def setUp(self):
         self.bill = dict(deepcopy(BODY), number="А-001", sumsWithNds=False)
         self.bank = ExampleElba().call("list_bank_accounts")["bankAccounts"][0]
-        self.org = {"inn":"7800000000","kpp":"780001001"}
+        self.org = {"inn":"780000000000"}
 
     def test_payment_order_amount_identity_and_delimiters(self):
         text = payment_text(self.bill, SELLER, self.org, self.bank, Decimal("219.60"))
         fields = text.split("|")
         self.assertEqual(fields[0], "ST00012")
         self.assertEqual([f.split("=")[0] for f in fields[1:6]], ["Name","PersonalAcc","BankName","BIC","CorrespAcc"])
+        self.assertIn("Name=ИП Агентов Кодекс Крабович", fields)
+        self.assertIn("PayeeINN=780000000000", fields)
+        self.assertFalse(any(f.startswith("KPP=") for f in fields))
         self.assertIn("Sum=21960", fields)
         self.assertIn("Purpose=Оплата по счёту № А-001 от 03.12.2026", fields)
         self.assertNotEqual(text, payment_text(dict(self.bill,number="А-002"), SELLER,self.org,self.bank,Decimal("219.60")))
@@ -46,7 +49,7 @@ class InvoiceLayout(unittest.TestCase):
     def test_multipage_items_and_profile(self):
         self.bill["warehouseItems"] *= 75
         data = render(self.bill, SELLER,self.org,self.bank,CARD,
-                      {"address":"Учебный адрес", "signer_role":"Директор","signer_name":"А. Б. Учебный"})
+                      {"address":"Учебный адрес", "signer_role":"ИП","signer_name":"Агентов К. К."})
         pages = PdfReader(BytesIO(data)).pages
         self.assertGreater(len(pages), 1)
         texts = [p.extract_text() for p in pages]
@@ -56,7 +59,7 @@ class InvoiceLayout(unittest.TestCase):
         self.assertEqual(combined.count("Печать каталога"), 75)
         self.assertEqual(" ".join(combined.split()).count("Оплата по QR"), 1)
         self.assertIn("16 470,00", combined)
-        self.assertIn("А. Б. Учебный",texts[-1])
+        self.assertIn("Агентов К. К.",texts[-1])
 
     def test_inline_files(self):
         data = "ООО «Пример»".encode()
@@ -86,8 +89,8 @@ class InvoiceLayout(unittest.TestCase):
                 conn.execute("CREATE TABLE seller (org TEXT PRIMARY KEY,name TEXT NOT NULL,bank TEXT)")
                 conn.execute("INSERT INTO seller VALUES (?,?,?)",(ORG,SELLER,BANK))
             self.assertEqual(profile(ORG),(SELLER,BANK,{}))
-            run_tool("set_seller_profile",{"organizationId":ORG,"seller_name":SELLER,"print_details":{"signer_name":"А. Б. Учебный"}},ExampleElba())
-            self.assertEqual(profile(ORG),(SELLER,BANK,{"signer_name":"А. Б. Учебный"}))
+            run_tool("set_seller_profile",{"organizationId":ORG,"seller_name":SELLER,"print_details":{"signer_name":"Агентов К. К."}},ExampleElba())
+            self.assertEqual(profile(ORG),(SELLER,BANK,{"signer_name":"Агентов К. К."}))
 
 
 class ModernElba(ExampleElba):
@@ -95,7 +98,7 @@ class ModernElba(ExampleElba):
 
     def call(self,name,**args):
         if name == "list_organizations":
-            return {"organizations":[{"id":ORG,"inn":"7800000000"},{"id":"00000000-0000-4000-8000-000000000001","inn":"7900000000"}]}
+            return {"organizations":[{"id":ORG,"inn":"780000000000"},{"id":"00000000-0000-4000-8000-000000000001","inn":"7900000000"}]}
         if name == "search_products":
             return {"id":BILL,"status":"inProcess","type":"searchProducts"}
         if name == "get_long_running_tasks":
